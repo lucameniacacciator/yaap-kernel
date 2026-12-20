@@ -19,6 +19,12 @@ jobs:
           git clone --depth=1 -b seventeen "https://${D2}.com/yaap/kernel_oneplus_sm8650.git" kernel
           git clone --depth=1 -b seventeen "https://${D2}.com/yaap/kernel_oneplus_sm8650-modules.git" kernel-modules
           git clone --depth=1 -b seventeen "https://${D2}.com/yaap/kernel_oneplus_sm8650-devicetrees.git" kernel-devicetrees
+          TP_DIR=$(find kernel-modules -type d -name "touchpanel_notify" | head -n 1)
+          if [ -n "$TP_DIR" ]; then
+            ln -s "$GITHUB_WORKSPACE/$TP_DIR" kernel/drivers/base/touchpanel_notify
+          else
+            sed -i '/touchpanel_notify/d' kernel/drivers/base/Kconfig
+          fi
           cd kernel
           D3="raw.githubusercontent"
           P3="KernelSU-Next/KernelSU-Next/next/kernel/setup.sh"
@@ -34,6 +40,6 @@ jobs:
           cd AK3
           zip -r9 ../YAAP17-waffle-KSUNext.zip * -x .git README.md *placeholder
       - uses: actions/upload-artifact@v4
-        with: 
+        with:
           name: YAAP17-waffle-KSUNext
           path: YAAP17-waffle-KSUNext.zip
