@@ -1,48 +1,25 @@
-yaml
-name: Build YAAP KernelSU-Next
-on:
-  workflow_dispatch:
+name: Build
+on: [workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Compila Kernel
+      - name: Run
         run: |
-          set -e
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
-          sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 python-is-python3 unzip zip wget device-tree-compiler
-
-          mkdir -p clang
-          H1="android.googlesource"
-          P1="platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r536225.tar.gz"
-          wget -q "https://${H1}.com/${P1}" -O clang.tar.gz
-          tar -xzf clang.tar.gz -C clang && rm clang.tar.gz
-
-          H2="github"
-          git clone --depth=1 -b seventeen "https://${H2}.com/yaap/kernel_oneplus_sm8650.git" kernel
-          git clone --depth=1 -b seventeen "https://${H2}.com/yaap/kernel_oneplus_sm8650-modules.git" kernel-modules
-          git clone --depth=1 -b seventeen "https://${H2}.com/yaap/kernel_oneplus_sm8650-devicetrees.git" kernel-devicetrees
-
-          cd kernel
-          H3="raw.githubusercontent"
-          P3="KernelSU-Next/KernelSU-Next/next/kernel/setup.sh"
-          curl -LSs "https://${H3}.com/${P3}" | bash -s next
-
+          sudo apt-get update && sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 python-is-python3 unzip zip wget device-tree-compiler
+          mkdir -p clang && wget -q "https://googlesource.com" -O c.tar.gz && tar -xzf c.tar.gz -C clang && rm c.tar.gz
+          git clone --depth=1 -b seventeen https://github.com kernel
+          git clone --depth=1 -b seventeen https://github.com kernel-modules
+          git clone --depth=1 -b seventeen https://github.com kernel-devicetrees
+          cd kernel && curl -LSs "https://githubusercontent.com" | bash -s next
           export PATH="$GITHUB_WORKSPACE/clang/bin:$PATH"
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig vendor/pineapple_GKI.config vendor/oplus/waffle.config || make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig
-          make -j$(nproc --all) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image dtbs
-          cd ..
-
-          git clone --depth=1 "https://${H2}.com/osm0sis/AnyKernel3.git" AnyKernel3
-          cp kernel/out/arch/arm64/boot/Image AnyKernel3/
-          sed -i 's/do.devicecheck=1/do.devicecheck=0/g' AnyKernel3/anykernel.sh
-          sed -i 's/block=\/dev\/block\/platform\/omap\/omap_hsmmc.0\/by-name\/boot;/block=auto;/g' AnyKernel3/anykernel.sh
-          cd AnyKernel3
-          zip -r9 ../YAAP17-waffle-KSUNext.zip * -x .git README.md *placeholder
-
-      - name: Carica Zip
-        uses: actions/upload-artifact@v4
+          make -j$(nproc --all) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image dtbs && cd ..
+          git clone --depth=1 https://github.com AK3 && cp kernel/out/arch/arm64/boot/Image AK3/
+          sed -i 's/do.devicecheck=1/do.devicecheck=0/g' AK3/anykernel.sh && sed -i 's/block=\/dev\/block\/platform\/omap\/omap_hsmmc.0\/by-name\/boot;/block=auto;/g' AK3/anykernel.sh
+          cd AK3 && zip -r9 ../YAAP17-waffle-KSUNext.zip * -x .git README.md *placeholder
+      - uses: actions/upload-artifact@v4
         with:
           name: YAAP17-waffle-KSUNext
           path: YAAP17-waffle-KSUNext.zip
